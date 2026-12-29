@@ -344,6 +344,7 @@ class ManagementHandler extends Handler
         $emailSetupForm = $this->getEmailSetupForm($contextApiUrl, $locales, $context);
         $metadataSettingsForm = new \APP\components\forms\context\MetadataSettingsForm($contextApiUrl, $context);
         $submissionGuidanceSettingsForm = new SubmissionGuidanceSettings($contextApiUrl, $locales, $context);
+        $revisionsSetupForm = new \PKP\components\forms\context\PKPRevisionsSetupForm($contextApiUrl, $locales, $context);
 
         $templateMgr->setConstants([
             'EDITORIAL_TASK_TYPE_DISCUSSION' => EditorialTaskType::DISCUSSION->value,
@@ -356,6 +357,7 @@ class ManagementHandler extends Handler
                 $emailSetupForm->id => $emailSetupForm->getConfig(),
                 $metadataSettingsForm::FORM_METADATA_SETTINGS => $metadataSettingsForm->getConfig(),
                 $submissionGuidanceSettingsForm->id => $submissionGuidanceSettingsForm->getConfig(),
+                $revisionsSetupForm->id => $revisionsSetupForm->getConfig(),
             ],
         ]);
 

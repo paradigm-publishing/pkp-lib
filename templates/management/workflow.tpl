@@ -9,6 +9,7 @@
  *
  * @hook Template::Settings::workflow::submission []
  * @hook Template::Settings::workflow::review []
+ * @hook Template::Settings::workflow::revisions []
  * @hook Template::Settings::workflow::emails []
  * @hook Template::Settings::workflow []
  *}
@@ -85,6 +86,16 @@
 					{/if}
 					{call_hook name="Template::Settings::workflow::review"}
 				</tabs>
+			</tab>
+			<tab id="revisions" label="{translate key="manager.publication.revisions"}">
+				<p class="mb-6 text-lg-normal">{translate key="manager.setup.revisions.description"}</p>
+				<div>
+					<pkp-form
+						v-bind="components.revisionsSetup"
+						@set="set"
+					/>
+				</div>
+				{call_hook name="Template::Settings::workflow::revisions"}
 			</tab>
 		{/if}
 		<tab id="library" label="{translate key="manager.publication.library"}">

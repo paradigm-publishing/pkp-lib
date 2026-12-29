@@ -1846,7 +1846,7 @@ msgid "editor.submission.decision.requestRevisions"
 msgstr "Request Revisions"
 
 msgid "editor.submission.decision.requestRevisions.description"
-msgstr "The author must provide revisions before this submission will be accepted for publication."
+msgstr "You will be adding a new user to OJS as a reviewer to review the submission"
 
 msgid "editor.submission.decision.requestRevisions.log"
 msgstr "{$editorName} requested revisions for this submission."
@@ -1859,6 +1859,33 @@ msgstr "Revisions for the submission, {$title}, have been requested. All notific
 
 msgid "editor.submission.decision.requestRevisions.notifyAuthorsDescription"
 msgstr "Send an email to the authors to let them know that revisions will be required before this submission will be accepted for publication. Include all of the details that the author will need in order to revise their submission. Where appropriate, remember to anonymise any reviewer comments. This email will not be sent until the decision is recorded."
+
+msgid "editor.submission.decision.requestRevisions.setDueDate"
+msgstr "Set Due Date"
+
+msgid "editor.submission.decision.requestRevisions.setDueDate.description"
+msgstr "This section allows you to set a specific due date for the author to submit their revisions. Establishing clear deadlines helps maintain the workflow and ensures timely publication."
+
+msgid "editor.submission.decision.requestRevisions.dueDate"
+msgstr "Due date to upload revisions"
+
+msgid "editor.submission.decision.requestRevisions.dueDate.description"
+msgstr "Choose a date by which the author must upload their revised submission."
+
+msgid "editor.submission.decision.requestRevisions.dueDate.invalid"
+msgstr "Please choose a valid due date in the future."
+
+msgid "editor.submission.decision.requestRevisions.reminderBefore"
+msgstr "Send reminder before due date"
+
+msgid "editor.submission.decision.requestRevisions.reminderBefore.description"
+msgstr "Set up reminders to notify authors before their revision due date is approaching."
+
+msgid "editor.submission.decision.requestRevisions.reminderAfter"
+msgstr "Send reminder after due date"
+
+msgid "editor.submission.decision.requestRevisions.reminderAfter.description"
+msgstr "Set up reminders to notify authors if their revision due date has passed. Reminders help ensure that overdue revisions are promptly addressed."
 
 msgid "editor.submission.decision.cancelReviewRound"
 msgstr "Cancel Review Round"
@@ -3084,6 +3111,12 @@ msgstr "Published"
 msgid "submission.dashboard.view.declined"
 msgstr "Declined"
 
+msgid "submission.dashboard.view.authorRevisionsAwaiting"
+msgstr "Awaiting author revisions"
+
+msgid "submission.dashboard.view.authorRevisionsOverdue"
+msgstr "Author revisions overdue"
+
 msgid "submission.dashboard.view.revisionsRequested"
 msgstr "Revisions requested"
 
@@ -4053,3 +4086,42 @@ msgstr "Competing Interests declared: YES<br>"
 
 msgid "submission.event.review.field.modified.reviewerCompetingInterests"
 msgstr "The following was modified in this review: Reviewer Competing Interests. Select \"View changes\" to see a detailed summary of all modifications."
+
+msgid "editor.submission.revisionsDueDate.requested.newRound"
+msgstr "Revisions requested to be taken to new review round."
+
+msgid "editor.submission.revisionsDueDate.requested.sameRound"
+msgstr "Revisions requested not to be taken to new review round."
+
+msgid "editor.submission.revisionsDueDate.overdue.newRound"
+msgstr "Revisions requested to be taken to new review round are overdue."
+
+msgid "editor.submission.revisionsDueDate.overdue.sameRound"
+msgstr "Revisions requested not to be taken to new review round are overdue."
+
+msgid "editor.submission.revisionsDueDate.author.requested"
+msgstr "Revisions requested"
+
+msgid "editor.submission.revisionsDueDate.author.overdue"
+msgstr "Revisions requested overdue."
+
+msgid "editor.submission.revisionsDueDate.dueOn"
+msgstr "Due on {$date}"
+
+msgid "editor.submission.revisionsDueDate.edit"
+msgstr "Edit Due Date"
+
+msgid "editor.submission.revisionsDueDate.editTitle"
+msgstr "Edit Due Date for Author Revisions For"
+
+msgid "editor.submission.revisionsDueDate.updated"
+msgstr "The due date for the revisions has been updated."
+
+msgid "editor.submission.revisionsDueDate.sendReminder"
+msgstr "Send Reminder"
+
+msgid "editor.submission.revisionsDueDate.sendReminder.confirm"
+msgstr "The revisions requested from the author were due on {$date}. Send a reminder to the author now?"
+
+msgid "editor.submission.revisionsDueDate.reminderSent"
+msgstr "A reminder has been sent to the author."

@@ -305,6 +305,9 @@ abstract class PKPBackendSubmissionsController extends PKPBaseController
                 case 'revisionsSubmitted':
                     $collector->filterByRevisionsSubmitted(true);
                     break;
+                case 'revisionsOverdue':
+                    $collector->filterByRevisionsOverdue(true);
+                    break;
             }
         }
 

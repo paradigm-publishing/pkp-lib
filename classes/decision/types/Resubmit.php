@@ -24,6 +24,7 @@ use PKP\decision\steps\Email;
 use PKP\decision\types\traits\InExternalReviewRound;
 use PKP\decision\types\traits\NotifyAuthors;
 use PKP\decision\types\traits\NotifyReviewers;
+use PKP\decision\types\traits\WithRevisionsDueDate;
 use PKP\mail\mailables\DecisionNotifyReviewer;
 use PKP\mail\mailables\DecisionResubmitNotifyAuthor;
 use PKP\security\Role;
@@ -35,6 +36,7 @@ class Resubmit extends DecisionType
     use InExternalReviewRound;
     use NotifyAuthors;
     use NotifyReviewers;
+    use WithRevisionsDueDate;
 
     public function getDecision(): int
     {
@@ -97,6 +99,9 @@ class Resubmit extends DecisionType
         foreach ((array) $props['actions'] as $index => $action) {
             $actionErrorKey = 'actions.' . $index;
             switch ($action['id']) {
+                case self::ACTION_SET_REVISIONS_DUE_DATE:
+                    $this->validateRevisionsDueDateAction($action, $actionErrorKey, $validator);
+                    break;
                 case $this->ACTION_NOTIFY_AUTHORS:
                     $this->validateNotifyAuthorsAction($action, $actionErrorKey, $validator, $submission);
                     break;
@@ -111,14 +116,23 @@ class Resubmit extends DecisionType
     {
         parent::runAdditionalActions($decision, $submission, $editor, $context, $actions);
 
+        $revisionsDueDate = $this->getRevisionsDueDateFromActions($actions);
+
         foreach ($actions as $action) {
             switch ($action['id']) {
+                case self::ACTION_SET_REVISIONS_DUE_DATE:
+                    $this->saveRevisionsDueDate($action, (int) $decision->getData('reviewRoundId'));
+                    break;
                 case $this->ACTION_NOTIFY_AUTHORS:
                     $reviewAssignments = $this->getReviewAssignments($submission->getId(), $decision->getData('reviewRoundId'), self::REVIEW_ASSIGNMENT_COMPLETED);
                     $emailData = $this->getEmailDataFromAction($action);
+                    $mailable = new DecisionResubmitNotifyAuthor($context, $submission, $decision, $reviewAssignments);
+                    if ($revisionsDueDate) {
+                        $mailable->setRevisionsDueDate($revisionsDueDate, $context);
+                    }
                     $this->sendAuthorEmail(
-                        new DecisionResubmitNotifyAuthor($context, $submission, $decision, $reviewAssignments),
-                        $this->getEmailDataFromAction($action),
+                        $mailable,
+                        $emailData,
                         $editor,
                         $submission,
                         $context
@@ -144,6 +158,8 @@ class Resubmit extends DecisionType
         $fakeDecision = $this->getFakeDecision($submission, $editor, $reviewRound);
         $fileAttachers = $this->getFileAttachers($submission, $context, $reviewRound);
         $reviewAssignments = $this->getReviewAssignments($submission->getId(), $reviewRound->getId(), self::REVIEW_ASSIGNMENT_COMPLETED);
+
+        $steps->addStep($this->getRevisionsDueDateStep($reviewRound, $context, true));
 
         $authors = $steps->getStageParticipants(Role::ROLE_ID_AUTHOR);
         if (count($authors)) {

@@ -772,6 +772,9 @@ class Schema extends \PKP\core\maps\Schema
                 'status' => __($reviewRound->getStatusKey()),
                 'publicationId' => $reviewRound->getData('publicationId'),
                 'isAuthorResponseRequested' => $reviewRound->getData('isAuthorResponseRequested'),
+                'revisionsDueDate' => $reviewRound->getData('revisionsDueDate'),
+                'numDaysBeforeRevisionsReminder' => (int) $reviewRound->getData('numDaysBeforeRevisionsReminder'),
+                'numDaysAfterRevisionsReminder' => (int) $reviewRound->getData('numDaysAfterRevisionsReminder'),
                 'authorResponse' => $currentRoundResponse ? new ReviewRoundAuthorResponseResource($currentRoundResponse) : null,
             ];
         }

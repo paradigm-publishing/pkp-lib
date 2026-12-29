@@ -556,3 +556,15 @@ msgstr "The submitted comments are not valid."
 
 msgid "api.submissions.reviews.422.competingInterestsNotAllowed"
 msgstr "Competing interests are not allowed for reviews in this Context."
+
+msgid "api.reviewRound.403.revisionsNotRequested"
+msgstr "Revisions with a due date have not been requested in this review round."
+
+msgid "api.reviewRound.403.revisionsDueDatePassed"
+msgstr "The due date of the revisions has passed and can no longer be edited."
+
+msgid "api.reviewRound.403.revisionsNotOverdue"
+msgstr "A reminder can only be sent after the due date of the revisions has passed."
+
+msgid "api.reviewRound.422.noAuthorsToRemind"
+msgstr "There are no authors assigned to this submission to send the reminder to."

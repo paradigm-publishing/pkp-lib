@@ -23,6 +23,7 @@ use PKP\mail\traits\Configurable;
 use PKP\mail\traits\Recipient;
 use PKP\mail\traits\ReviewerComments;
 use PKP\mail\traits\ReviewRoundAuthorResponse;
+use PKP\mail\traits\RevisionsDueDate;
 use PKP\mail\traits\Sender;
 use PKP\security\Role;
 use PKP\submission\reviewAssignment\ReviewAssignment;
@@ -32,6 +33,7 @@ class DecisionRequestRevisionsNotifyAuthor extends Mailable
     use Configurable;
     use Recipient;
     use ReviewerComments;
+    use RevisionsDueDate;
     use Sender;
     use ReviewRoundAuthorResponse;
 
@@ -50,6 +52,7 @@ class DecisionRequestRevisionsNotifyAuthor extends Mailable
         parent::__construct(array_slice(func_get_args(), 0, -1));
         $this->setupReviewerCommentsVariable($reviewAssignments, $submission);
         $this->setupReviewAuthorResponseVariable($submission, $decision->getData('reviewRoundId'), $decision->getData('stageId'), $context);
+        $this->setRevisionsDueDate(null, $context);
     }
 
     public static function getDataDescriptions(): array
@@ -57,6 +60,7 @@ class DecisionRequestRevisionsNotifyAuthor extends Mailable
         $variables = parent::getDataDescriptions();
         $variables = self::addReviewerCommentsDescription($variables);
         $variables = self::addReviewAuthorResponseDataDescription($variables);
+        $variables = self::addRevisionsDueDateDescription($variables);
 
         return $variables;
     }

@@ -27,12 +27,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Validator;
 use Mpdf\Mpdf;
 use PKP\API\v1\reviews\formRequests\AddResponse;
 use PKP\API\v1\reviews\formRequests\EditAuthorReviewResponseConfirmation;
 use PKP\API\v1\reviews\formRequests\EditResponse;
 use PKP\API\v1\reviews\formRequests\RequestAuthorResponse;
 use PKP\API\v1\reviews\resources\ReviewRoundAuthorResponseResource;
+use PKP\components\forms\decision\RevisionsDueDateForm;
 use PKP\core\PKPApplication;
 use PKP\core\PKPBaseController;
 use PKP\core\PKPRequest;
@@ -42,6 +44,7 @@ use PKP\file\TemporaryFileManager;
 use PKP\log\EmailLogEntry;
 use PKP\log\SubmissionEmailLogEventType;
 use PKP\mail\EmailData;
+use PKP\mail\mailables\RevisionsOverdueReminder;
 use PKP\reviewForm\ReviewFormElement;
 use PKP\reviewForm\ReviewFormElementDAO;
 use PKP\reviewForm\ReviewFormResponseDAO;
@@ -55,6 +58,7 @@ use PKP\submission\reviewRound\authorResponse\AuthorResponse;
 use PKP\submission\reviewRound\authorResponse\AuthorResponseManager;
 use PKP\submission\reviewRound\ReviewRound;
 use PKP\submission\reviewRound\ReviewRoundDAO;
+use PKP\submission\reviewRound\RevisionsReminder;
 use PKP\submission\SubmissionCommentDAO;
 use PKP\submissionFile\SubmissionFile;
 
@@ -152,6 +156,39 @@ class PKPReviewController extends PKPBaseController
                 ])
             ]);
 
+
+        Route::get('{submissionId}/{reviewRoundId}/_components/revisionsDueDate', $this->getRevisionsDueDateForm(...))
+            ->name('review.revisionsDueDate.form')
+            ->whereNumber(['submissionId', 'reviewRoundId'])
+            ->middleware([
+                self::roleAuthorizer([
+                    Role::ROLE_ID_SITE_ADMIN,
+                    Role::ROLE_ID_MANAGER,
+                    Role::ROLE_ID_SUB_EDITOR,
+                ])
+            ]);
+
+        Route::put('{submissionId}/{reviewRoundId}/revisionsDueDate', $this->editRevisionsDueDate(...))
+            ->name('review.revisionsDueDate.edit')
+            ->whereNumber(['submissionId', 'reviewRoundId'])
+            ->middleware([
+                self::roleAuthorizer([
+                    Role::ROLE_ID_SITE_ADMIN,
+                    Role::ROLE_ID_MANAGER,
+                    Role::ROLE_ID_SUB_EDITOR,
+                ])
+            ]);
+
+        Route::post('{submissionId}/{reviewRoundId}/revisionsReminder', $this->sendRevisionsReminder(...))
+            ->name('review.revisionsReminder.send')
+            ->whereNumber(['submissionId', 'reviewRoundId'])
+            ->middleware([
+                self::roleAuthorizer([
+                    Role::ROLE_ID_SITE_ADMIN,
+                    Role::ROLE_ID_MANAGER,
+                    Role::ROLE_ID_SUB_EDITOR,
+                ])
+            ]);
 
         Route::get('history/{submissionId}/{reviewRoundId}', $this->getHistory(...))
             ->name('review.get.submission.round.history')
@@ -1086,5 +1123,137 @@ class PKPReviewController extends PKPBaseController
             ->delete();
 
         return response()->json([], Response::HTTP_OK);
+    }
+
+    /**
+     * Get the form to edit the due date and reminders of requested revisions
+     */
+    public function getRevisionsDueDateForm(Request $illuminateRequest): JsonResponse
+    {
+        $reminder = $this->getRevisionsReminder($illuminateRequest);
+        if ($reminder instanceof JsonResponse) {
+            return $reminder;
+        }
+
+        $reviewRound = $reminder->reviewRound;
+        $form = new RevisionsDueDateForm(
+            'revisionsDueDate',
+            $reviewRound->getData('revisionsDueDate'),
+            (int) $reviewRound->getData('numDaysBeforeRevisionsReminder'),
+            (int) $reviewRound->getData('numDaysAfterRevisionsReminder')
+        );
+        $request = $this->getRequest();
+        $form->action = $request->getDispatcher()->url(
+            $request,
+            PKPApplication::ROUTE_API,
+            $request->getContext()->getPath(),
+            'reviews/' . $reminder->submission->getId() . '/' . $reviewRound->getId() . '/revisionsDueDate'
+        );
+
+        return response()->json($form->getConfig(), Response::HTTP_OK);
+    }
+
+    /**
+     * Edit the due date and reminders of requested revisions
+     *
+     * The due date can only be changed before it has passed. The planned
+     * reminders are reset so that they are sent from the new due date.
+     */
+    public function editRevisionsDueDate(Request $illuminateRequest): JsonResponse
+    {
+        $reminder = $this->getRevisionsReminder($illuminateRequest);
+        if ($reminder instanceof JsonResponse) {
+            return $reminder;
+        }
+
+        if ($reminder->isOverdue()) {
+            return response()->json([
+                'error' => __('api.reviewRound.403.revisionsDueDatePassed'),
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        $validator = Validator::make($illuminateRequest->input(), [
+            'revisionsDueDate' => ['required', 'date_format:Y-m-d', 'after:today'],
+            'numDaysBeforeRevisionsReminder' => ['nullable', 'integer', 'between:' . RevisionsDueDateForm::MIN_REMINDER_DAYS . ',' . RevisionsDueDateForm::MAX_REMINDER_DAYS],
+            'numDaysAfterRevisionsReminder' => ['nullable', 'integer', 'between:' . RevisionsDueDateForm::MIN_REMINDER_DAYS . ',' . RevisionsDueDateForm::MAX_REMINDER_DAYS],
+        ], [
+            'revisionsDueDate.after' => __('editor.submission.decision.requestRevisions.dueDate.invalid'),
+            'revisionsDueDate.date_format' => __('editor.submission.decision.requestRevisions.dueDate.invalid'),
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json($validator->errors()->toArray(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $reviewRound = $reminder->reviewRound;
+        $reviewRound->setData('revisionsDueDate', $illuminateRequest->input('revisionsDueDate'));
+        $reviewRound->setData('numDaysBeforeRevisionsReminder', (int) $illuminateRequest->input('numDaysBeforeRevisionsReminder', 0));
+        $reviewRound->setData('numDaysAfterRevisionsReminder', (int) $illuminateRequest->input('numDaysAfterRevisionsReminder', 0));
+        $reviewRound->setData('dateRevisionsReminded', null);
+
+        /** @var ReviewRoundDAO $reviewRoundDao */
+        $reviewRoundDao = DAORegistry::getDAO('ReviewRoundDAO');
+        $reviewRoundDao->updateObject($reviewRound);
+
+        $reminder->sendDueDateUpdated($this->getRequest()->getUser());
+
+        return response()->json([
+            'revisionsDueDate' => $reviewRound->getData('revisionsDueDate'),
+            'numDaysBeforeRevisionsReminder' => $reviewRound->getData('numDaysBeforeRevisionsReminder'),
+            'numDaysAfterRevisionsReminder' => $reviewRound->getData('numDaysAfterRevisionsReminder'),
+        ], Response::HTTP_OK);
+    }
+
+    /**
+     * Send a reminder to the authors after the due date of requested revisions has passed
+     */
+    public function sendRevisionsReminder(Request $illuminateRequest): JsonResponse
+    {
+        $reminder = $this->getRevisionsReminder($illuminateRequest);
+        if ($reminder instanceof JsonResponse) {
+            return $reminder;
+        }
+
+        if (!$reminder->isOverdue()) {
+            return response()->json([
+                'error' => __('api.reviewRound.403.revisionsNotOverdue'),
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        if (!$reminder->send(RevisionsOverdueReminder::class, $this->getRequest()->getUser())) {
+            return response()->json([
+                'error' => __('api.reviewRound.422.noAuthorsToRemind'),
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return response()->json([], Response::HTTP_OK);
+    }
+
+    /**
+     * Get the revisions reminder for the review round in the request,
+     * or an error response when revisions are not awaited in that round
+     */
+    protected function getRevisionsReminder(Request $illuminateRequest): RevisionsReminder|JsonResponse
+    {
+        $submission = $this->getAuthorizedContextObject(Application::ASSOC_TYPE_SUBMISSION);
+
+        /** @var ReviewRoundDAO $reviewRoundDao */
+        $reviewRoundDao = DAORegistry::getDAO('ReviewRoundDAO');
+        $reviewRound = $reviewRoundDao->getById((int) $illuminateRequest->route('reviewRoundId'));
+
+        if (!$submission || !$reviewRound || $reviewRound->getSubmissionId() !== $submission->getId()) {
+            return response()->json([
+                'error' => __('api.404.resourceNotFound'),
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        $reminder = new RevisionsReminder($this->getRequest()->getContext(), $submission, $reviewRound);
+        if (!$reminder->isAwaitingRevisions()) {
+            return response()->json([
+                'error' => __('api.reviewRound.403.revisionsNotRequested'),
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        return $reminder;
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @file classes/components/form/FieldText.php
  *
@@ -35,6 +36,9 @@ class FieldText extends Field
     /** @var string A prefix to display before the input value */
     public $prefix = '';
 
+    /** @var string A suffix to display after the input, such as a unit */
+    public $suffix = '';
+
     /** @var string|null The HTML autocomplete attribute. Defaults to 'off' for password fields in the frontend. */
     public ?string $autocomplete = null;
 
@@ -49,6 +53,10 @@ class FieldText extends Field
         $config['optIntoEditLabel'] = $this->optIntoEditLabel;
         $config['size'] = $this->size;
         $config['prefix'] = $this->prefix;
+
+        if ($this->suffix !== '') {
+            $config['suffix'] = $this->suffix;
+        }
 
         if (isset($this->autocomplete)) {
             $config['autocomplete'] = $this->autocomplete;

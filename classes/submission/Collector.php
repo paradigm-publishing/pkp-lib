@@ -18,6 +18,7 @@ use APP\core\Application;
 use APP\facades\Repo;
 use APP\submission\Collector as AppCollector;
 use APP\submission\Submission;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -89,6 +90,7 @@ abstract class Collector implements CollectorInterface, ViewsCount
     public ?bool $reviewsOverdue = null;
     public ?bool $revisionsRequested = null;
     public ?bool $revisionsSubmitted = null;
+    public ?bool $revisionsOverdue = null;
     public ?array $reviewIds = null;
 
     public function __construct(DAO $dao)
@@ -314,6 +316,16 @@ abstract class Collector implements CollectorInterface, ViewsCount
     public function filterByRevisionsRequested(?bool $revisionsRequested): AppCollector
     {
         $this->revisionsRequested = $revisionsRequested;
+        return $this;
+    }
+
+    /**
+     * Limit results by submissions in the review stage where revisions are requested
+     * from the author and their due date has passed
+     */
+    public function filterByRevisionsOverdue(?bool $revisionsOverdue): AppCollector
+    {
+        $this->revisionsOverdue = $revisionsOverdue;
         return $this;
     }
 
@@ -834,6 +846,7 @@ abstract class Collector implements CollectorInterface, ViewsCount
             $this->reviewsSubmitted,
             $this->revisionsRequested,
             $this->revisionsSubmitted,
+            $this->revisionsOverdue,
             $this->reviewsOverdue
         ])->filter();
         if ($reviewFilters->isEmpty()) {
@@ -1009,6 +1022,39 @@ abstract class Collector implements CollectorInterface, ViewsCount
                         ->whereColumn('rr.round', '=', 'agrr.current_round')
                         ->whereColumn('rr.stage_id', '=', 'agrr.stage_id')
                         ->whereIn('rr.status', [ReviewRound::REVIEW_ROUND_STATUS_REVISIONS_REQUESTED, ReviewRound::REVIEW_ROUND_STATUS_RESUBMIT_FOR_REVIEW])
+                )
+        );
+
+        // Revisions requested from the author in the current review round, with their due date
+        $revisionsRequestedWithDueDate = fn (Builder $q) => $q
+            ->select('rr.submission_id')
+            ->from('review_rounds AS rr')
+            ->joinSub(
+                $currentReviewRound,
+                'agrr',
+                fn (JoinClause $join) =>
+                $join->on('rr.submission_id', '=', 'agrr.submission_id')
+            )
+            ->leftJoin(
+                'review_round_settings AS rrs_due',
+                fn (JoinClause $join) => $join
+                    ->on('rrs_due.review_round_id', '=', 'rr.review_round_id')
+                    ->where('rrs_due.setting_name', '=', 'revisionsDueDate')
+            )
+            ->whereColumn('rr.round', '=', 'agrr.current_round')
+            ->whereColumn('rr.stage_id', '=', 'agrr.stage_id')
+            ->whereIn('rr.status', [ReviewRound::REVIEW_ROUND_STATUS_REVISIONS_REQUESTED, ReviewRound::REVIEW_ROUND_STATUS_RESUBMIT_FOR_REVIEW]);
+
+        $today = Carbon::today()->toDateString();
+
+        $q->when(
+            $this->revisionsOverdue !== null,
+            fn (Builder $q) => $q
+                ->whereIn(
+                    's.submission_id',
+                    fn (Builder $q) => $revisionsRequestedWithDueDate($q)
+                        ->where('rrs_due.setting_value', '<>', '')
+                        ->where('rrs_due.setting_value', '<', $today)
                 )
         );
 

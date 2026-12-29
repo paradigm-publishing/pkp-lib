@@ -3141,6 +3141,9 @@ msgstr ""
 "All comments from completed reviews. Reviewer names are hidden for anonymous "
 "reviews"
 
+msgid "emailTemplate.variable.revisionsDueDate"
+msgstr "The date by which the author must upload their revisions"
+
 msgid "emailTemplate.variable.reviewRoundAuthorResponseUrl"
 msgstr ""
 "The URL to the page where the author can submit their response to reviewers' comments."
@@ -4120,3 +4123,45 @@ msgstr "Present a masthead based on user enrollments"
 
 msgid "manager.setup.enableEnrollmentMastheadReviewers.enable"
 msgstr "Enable listing of reviewers on the masthead"
+
+msgid "mailable.revisionsDueReminder.name"
+msgstr "Revisions Due Reminder"
+
+msgid "mailable.revisionsDueReminder.description"
+msgstr "This email is automatically sent to the authors a number of days before the due date of requested revisions."
+
+msgid "mailable.revisionsOverdueReminder.name"
+msgstr "Revisions Overdue Reminder"
+
+msgid "mailable.revisionsOverdueReminder.description"
+msgstr "This email is sent to the authors when the due date of requested revisions has passed. It is sent automatically a number of days after the due date, or by an editor from the submission workflow."
+
+msgid "manager.publication.revisions"
+msgstr "Revisions"
+
+msgid "manager.setup.revisions.description"
+msgstr "Set default due dates and reminders for author revisions. Editors can override these defaults for individual submissions when recording a revision decision."
+
+msgid "manager.setup.revisions.minor"
+msgstr "Revisions not going back to review"
+
+msgid "manager.setup.revisions.minor.hint"
+msgstr "(minor)"
+
+msgid "manager.setup.revisions.major"
+msgstr "Revisions going back to review"
+
+msgid "manager.setup.revisions.major.hint"
+msgstr "(major)"
+
+msgid "manager.setup.revisions.numDaysDue"
+msgstr "Default days to complete"
+
+msgid "manager.setup.revisions.numDaysDue.description"
+msgstr "Days from the revision decision for the author to submit revisions. Pre-fills the date picker when an editor records a revision decision."
+
+msgid "manager.setup.revisions.days"
+msgstr "days"
+
+msgid "manager.setup.revisions.reminder.days"
+msgstr "{$value} days"

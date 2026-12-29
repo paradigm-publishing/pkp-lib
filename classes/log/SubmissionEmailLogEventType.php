@@ -30,6 +30,8 @@ enum SubmissionEmailLogEventType: int implements EmailLogEventType
     case EDITOR_NOTIFY_AUTHOR_UNSUITABLE = 0x30000003;
     case EDITOR_RECOMMEND_NOTIFY = 0x30000004;
     case NEEDS_EDITOR = 0x30000005;
+    case EDITOR_REMIND_AUTHOR_REVISIONS = 0x30000006;
+    case REVISIONS_REMIND_AUTO = 0x30000007;
 
     // Reviewer events						0x40000000
     case REVIEW_NOTIFY_REVIEWER = 0x40000001;

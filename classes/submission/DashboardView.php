@@ -32,6 +32,8 @@ class DashboardView
     public const TYPE_AWAITING_REVIEWS = 'awaiting-reviews';
     public const TYPE_REVIEWS_SUBMITTED = 'reviews-submitted';
     public const TYPE_REVIEWS_OVERDUE = 'reviews-overdue';
+    public const TYPE_AUTHOR_REVISIONS_AWAITING = 'awaiting-author-revisions';
+    public const TYPE_AUTHOR_REVISIONS_OVERDUE = 'author-revisions-overdue';
     public const TYPE_REVISIONS_REQUESTED = 'revisions-requested';
     public const TYPE_REVISIONS_SUBMITTED = 'revisions-submitted';
     public const TYPE_INCOMPLETE_SUBMISSIONS = 'incomplete-submissions';

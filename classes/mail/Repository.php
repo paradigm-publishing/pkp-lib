@@ -224,6 +224,8 @@ class Repository
             mailables\ReviewRequest::class,
             mailables\ReviewRequestSubsequent::class,
             mailables\ReviewResponseRemindAuto::class,
+            mailables\RevisionsDueReminder::class,
+            mailables\RevisionsOverdueReminder::class,
             mailables\ReviewerRegister::class,
             mailables\ReviewerReinstate::class,
             mailables\ReviewerResendRequest::class,

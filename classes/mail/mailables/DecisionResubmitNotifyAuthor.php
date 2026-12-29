@@ -22,6 +22,7 @@ use PKP\mail\Mailable;
 use PKP\mail\traits\Configurable;
 use PKP\mail\traits\Recipient;
 use PKP\mail\traits\ReviewerComments;
+use PKP\mail\traits\RevisionsDueDate;
 use PKP\mail\traits\Sender;
 use PKP\security\Role;
 use PKP\submission\reviewAssignment\ReviewAssignment;
@@ -31,6 +32,7 @@ class DecisionResubmitNotifyAuthor extends Mailable
     use Configurable;
     use Recipient;
     use ReviewerComments;
+    use RevisionsDueDate;
     use Sender;
 
     protected static ?string $name = 'mailable.decision.resubmit.notifyAuthor.name';
@@ -48,11 +50,13 @@ class DecisionResubmitNotifyAuthor extends Mailable
     {
         parent::__construct(array_slice(func_get_args(), 0, -1));
         $this->setupReviewerCommentsVariable($reviewAssignments, $submission);
+        $this->setRevisionsDueDate(null, $context);
     }
 
     public static function getDataDescriptions(): array
     {
         $variables = parent::getDataDescriptions();
-        return self::addReviewerCommentsDescription($variables);
+        $variables = self::addReviewerCommentsDescription($variables);
+        return self::addRevisionsDueDateDescription($variables);
     }
 }
